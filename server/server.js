@@ -27,6 +27,7 @@ const ALLOWED_ORIGINS = new Set(
       .split(',')
       .map((s) => s.trim().replace(/\/$/, ''))
       .filter(Boolean),
+    'https://proxyguard-three.vercel.app',
     'http://localhost:5173',
     'http://localhost',
     'https://localhost',
@@ -39,19 +40,22 @@ const ALLOWED_ORIGINS = new Set(
 const LAN_ORIGIN_REGEX = /^https?:\/\/(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)/;
 
 function corsOriginValidator(origin, callback) {
-  if (!origin || ALLOWED_ORIGINS.has(origin) || LAN_ORIGIN_REGEX.test(origin)) {
+  const normalized = origin ? origin.trim().replace(/\/$/, '') : '';
+  if (!normalized || ALLOWED_ORIGINS.has(normalized) || LAN_ORIGIN_REGEX.test(normalized)) {
     return callback(null, true);
   }
   console.warn(`[CORS] Blocked origin: ${origin}`);
   return callback(new Error(`CORS origin not allowed: ${origin}`));
 }
 
+const corsOptions = {
+  origin: corsOriginValidator,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  credentials: true,
+};
+
 const io = new Server(server, {
-  cors: {
-    origin: corsOriginValidator,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    credentials: true,
-  },
+  cors: corsOptions,
 });
 
 app.set('io', io);
@@ -70,12 +74,8 @@ io.on('connection', (socket) => {
   });
 });
 
-app.use(
-  cors({
-    origin: corsOriginValidator,
-    credentials: true,
-  })
-);
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/health', (req, res) => {
