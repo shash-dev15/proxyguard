@@ -1,7 +1,12 @@
 import axios from 'axios';
 import { Capacitor } from '@capacitor/core';
 
-const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const envApiUrl = (import.meta.env.VITE_API_URL || '').trim();
+const rawUrl = /^https?:\/\//i.test(envApiUrl)
+  ? envApiUrl
+  : import.meta.env.PROD
+    ? 'https://proxyguard-xg2z.onrender.com'
+    : 'http://localhost:5000';
 export const SERVER_URL = rawUrl.replace(/\/api\/?$/, '').replace(/\/$/, '');
 const API_BASE = `${SERVER_URL}/api`;
 
